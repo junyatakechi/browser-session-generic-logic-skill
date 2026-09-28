@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# 指定のChromeプロファイルでChromeを起動する。
+#
+# 既に同じプロファイルで起動済みの場合、Chromeは新しいウィンドウを開くだけで
+# 二重起動にはならないため、このスクリプトは何度実行しても安全（冪等）。
+#
+# 使い方:
+#   scripts/launch_profile.sh              # 既定のプロファイルで起動
+#   scripts/launch_profile.sh "Profile 1"  # プロファイルを指定して起動
+#
+# 既定のプロファイルは、環境変数 CHROME_PROFILE_DIR、環境ファイル
+# ~/.claude-skills-env/browser-session-skill.env の CHROME_PROFILE_DIR、Default の順に決まる。
+# 拡張を入れたプロファイル名は利用者ごとに違うので、スキルには書かず環境ファイルが持つ。
+#
+# 未パッケージ拡張を読み込ませたい場合は CHROME_LOAD_EXTENSIONS にディレクトリを
+# カンマ区切りで渡す。どのサイト向けの拡張かはここでは関知しない(それは呼び出し元の
+# 責務)。このスキルが持つのは「読み込ませる機構」だけ。
+#
+#   CHROME_LOAD_EXTENSIONS=<skill-dir>/extensions/foo \
+#     scripts/launch_profile.sh
+#
+# 【重要】--load-extension はChromeのプロセス起動時にしか効かない。同じ
+# user-data-dir のChromeが既に動いていると、このスクリプトは新しいウィンドウを
+# 開くだけで拡張は読み込まれない。拡張を反映するにはChromeを完全終了させてから
+# 実行すること(--check-running で確認できる)。
+set -uo pipefail
+
+ENV_FILE="$HOME/.claude-skills-env/browser-session-skill.env"
+ENV_PROFILE_DIR=""
+if [ -f "$ENV_FILE" ]; then
+  # 値に空白が入る(例: Profile 1)ので source せず、キーの行から値だけを取る。最後の行を採る。
+  ENV_PROFILE_DIR=$(sed -n 's/^[[:space:]]*CHROME_PROFILE_DIR[[:space:]]*=[[:space:]]*//p' "$ENV_FILE" \
+    | tail -n 1 | tr -d '\r' | sed -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/")
+fi
+PROFILE_DIR="${1:-${CHROME_PROFILE_DIR:-${ENV_PROFILE_DIR:-Default}}}"
+CHROME="${CHROME_PATH:-/c/Program Files/Google/Chrome/Application/chrome.exe}"
+USER_DATA="${CHROME_USER_DATA:-$HOME/AppData/Local/Google/Chrome/User Data}"
+
+if [ ! -f "$CHROME" ]; then
+  echo "chrome.exe が見つかりません: $CHROME" >&2
+  echo "CHROME_PATH 環境変数で明示してください。" >&2
+  exit 1
+fi
+
+if [ ! -d "$USER_DATA/$PROFILE_DIR" ]; then
+  echo "プロファイルディレクトリが見つかりません: $USER_DATA/$PROFILE_DIR" >&2
+  echo "利用可能なプロファイル:" >&2
+  ls -1d "$USER_DATA"/Default "$USER_DATA"/Profile\ * 2>/dev/null | xargs -n1 basename >&2
+  exit 1
+fi
+
+ARGS=(--profile-directory="$PROFILE_DIR")
+
+# 【重要】ブランド版のGoogle Chromeは 137 以降 --load-extension を削除した。
+# 渡してもエラーにならず黙って無視されるだけなので、ここで明示的に落とす。
+# (2026-08-09にChrome 151で実測。拡張が読み込まれず、原因の切り分けに時間を使った)
+if [ -n "${CHROME_LOAD_EXTENSIONS:-}" ] && [[ "$CHROME" == *"Google/Chrome"* ]]; then
+  echo "ブランド版のGoogle Chromeは --load-extension をサポートしていません" >&2
+  echo "(Chrome 137で削除。Chromium / Chrome for Testing では今も使える)。" >&2
+  echo >&2
+  echo "未パッケージ拡張は chrome://extensions で手動登録してください:" >&2
+  echo "  1. デベロッパーモードをONにする" >&2
+  echo "  2.「パッケージ化されていない拡張機能を読み込む」で下のディレクトリを指定" >&2
+  for d in ${CHROME_LOAD_EXTENSIONS//,/ }; do
+    echo "     $(cygpath -w "${d/#\~/$HOME}" 2>/dev/null || echo "$d")" >&2
+  done
+  echo >&2
+  echo "一度登録すればプロファイルに永続するので、以降この変数は不要です。" >&2
+  exit 5
+fi
+
+# 未パッケージ拡張の読み込み。Chromeに渡すのはWindows形式のパスなので変換する。
+if [ -n "${CHROME_LOAD_EXTENSIONS:-}" ]; then
+  WINPATHS=""
+  IFS=',' read -ra EXT_DIRS <<< "$CHROME_LOAD_EXTENSIONS"
+  for d in "${EXT_DIRS[@]}"; do
+    d="${d/#\~/$HOME}"
+    if [ ! -f "$d/manifest.json" ]; then
+      echo "拡張のディレクトリに manifest.json がありません: $d" >&2
+      exit 1
+    fi
+    w="$(cygpath -w "$d" 2>/dev/null || echo "$d")"
+    WINPATHS="${WINPATHS:+$WINPATHS,}$w"
+  done
+  ARGS+=(--load-extension="$WINPATHS")
+  echo "読み込む拡張: $WINPATHS"
+fi
+
+# 既にChromeが動いていると --load-extension は無視される(新しいウィンドウが開くだけ)
+if [ -n "${CHROME_LOAD_EXTENSIONS:-}" ] \
+   && tasklist 2>/dev/null | grep -qi '^chrome\.exe'; then
+  echo >&2
+  echo "警告: Chromeが既に起動しています。--load-extension はプロセス起動時にしか" >&2
+  echo "効かないため、このまま実行しても拡張は読み込まれません。" >&2
+  echo "Chromeを完全に終了してから再実行してください。" >&2
+  exit 4
+fi
+
+# Chromeは起動直後に自分をデーモン化するため、ここでのバックグラウンド起動で問題ない
+"$CHROME" "${ARGS[@]}" >/dev/null 2>&1 &
+disown 2>/dev/null || true
+
+echo "起動しました: プロファイル '$PROFILE_DIR'"
+echo "パス: $USER_DATA/$PROFILE_DIR"
+echo
+echo "次に list_connected_browsers を呼び、エントリが1件であることを確認すること。"
