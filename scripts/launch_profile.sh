@@ -9,8 +9,8 @@
 #   scripts/launch_profile.sh "Profile 1"  # プロファイルを指定して起動
 #
 # 既定のプロファイルは、環境変数 CHROME_PROFILE_DIR、環境ファイル
-# ~/.claude-skills-env/browser-session-skill.env の CHROME_PROFILE_DIR、Default の順に決まる。
-# 拡張を入れたプロファイル名は利用者ごとに違うので、スキルには書かず環境ファイルが持つ。
+# 起動フォルダ(プロジェクトのフォルダ直下)の .env の CHROME_PROFILE_DIR、Default の順に決まる。
+# 拡張を入れたプロファイル名は利用者ごとに違うので、スキルには書かず .env が持つ。
 #
 # 未パッケージ拡張を読み込ませたい場合は CHROME_LOAD_EXTENSIONS にディレクトリを
 # カンマ区切りで渡す。どのサイト向けの拡張かはここでは関知しない(それは呼び出し元の
@@ -25,7 +25,7 @@
 # 実行すること(--check-running で確認できる)。
 set -uo pipefail
 
-ENV_FILE="$HOME/.claude-skills-env/browser-session-skill.env"
+ENV_FILE="$PWD/.env"
 ENV_PROFILE_DIR=""
 if [ -f "$ENV_FILE" ]; then
   # 値に空白が入る(例: Profile 1)ので source せず、キーの行から値だけを取る。最後の行を採る。

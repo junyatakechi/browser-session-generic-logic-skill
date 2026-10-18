@@ -23,8 +23,7 @@ Claude in Chrome の拡張は**プロファイルごとにインストールさ�
 **拡張が入っているプロファイルが、そのまま自動操作の対象になる。**
 
 拡張は自動操作専用のプロファイル1つだけに入れておく。そのプロファイルのフォルダ名は
-利用者ごとに違うので、スキルには書かず、環境ファイル
-`~/.claude-skills-env/browser-session-skill.env` の `CHROME_PROFILE_DIR` が持つ（無ければ `Default`）。
+利用者ごとに違うので、スキルには書かず、起動フォルダの `.env` の `CHROME_PROFILE_DIR` が持つ（無ければ `Default`）。
 
 - パス: `$HOME/AppData/Local/Google/Chrome/User Data/<プロファイルのフォルダ名>`
   （Windowsでの既定の置き場所。OSで異なるので `scripts/` は環境変数 `CHROME_USER_DATA`
@@ -43,7 +42,7 @@ Claude in Chrome の拡張は**プロファイルごとにインストールさ�
 各プロファイルに Claude 拡張が入っているかを一覧する。★が付いたものが自動操作の対象になりうる。
 
 ```bash
-scripts/check_profiles.sh
+<skill-dir>/scripts/check_profiles.sh
 ```
 
 終了コードで異常を伝える。`0`=拡張が入ったプロファイルがちょうど1つ（正常）、
@@ -55,11 +54,11 @@ scripts/check_profiles.sh
 ### 2. プロファイル起動: `scripts/launch_profile.sh [プロファイル名]`
 
 指定のプロファイルでChromeを起動する。既に起動済みなら新しいウィンドウが開くだけなので、
-何度実行しても安全（冪等）。省略時は環境ファイル `~/.claude-skills-env/browser-session-skill.env` の
+何度実行しても安全（冪等）。省略時は起動フォルダの `.env` の
 `CHROME_PROFILE_DIR`、それも無ければ `Default`。
 
 ```bash
-scripts/launch_profile.sh
+<skill-dir>/scripts/launch_profile.sh
 ```
 
 環境変数 `CHROME_PROFILE_DIR`（環境ファイルより優先）/ `CHROME_PATH` / `CHROME_USER_DATA` で上書きできる。
@@ -79,7 +78,7 @@ scripts/launch_profile.sh
 ```bash
 SINCE=$(date +%s)
 # ...ブラウザでダウンロードをクリック...
-scripts/wait_for_download.sh "$SINCE" --max-mb 10 --pattern '*.csv'
+<skill-dir>/scripts/wait_for_download.sh "$SINCE" --max-mb 10 --pattern '*.csv'
 ```
 
 オプションは `--max-mb`（既定10）・`--pattern`（既定 `*`）・`--timeout`（秒。既定60）・
@@ -167,8 +166,7 @@ ID欄の入力だけでも自動許可判定に止められる。あるサイト
    複数サイトを案内したら、時間切れの早いサイトから処理する
 
 **IDなどを聞かれたら答える。** ユーザーが「IDが分からない」「口座番号は？」と言ったら、
-そのサイトのスキルの `~/.claude-skills-env/<skill_name>.env`（プラグインの中のスキルは
-`~/.claude-skills-env/<プラグイン名>/<スキル名>.env`）から該当する値を読んで伝える。
+起動フォルダの `.env` から、そのサイトのスキルの `.env.example` にあるキーの値を読んで伝える。
 伝えるだけで、入力欄へは入れない。**パスワードは管理していない**と伝える（envにも置かない）。
 
 - **ユーザーがログインしたタブは、Claudeのタブグループの外にあることが多い。**

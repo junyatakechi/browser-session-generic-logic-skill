@@ -50,11 +50,10 @@ winget install --id Python.Python.3.14 --exact
 
 ### プロファイルとChromeの場所を指定する
 
-拡張を入れたプロファイルのフォルダ名を、スキルのフォルダの外にあるファイルへ保存する。フォルダ名は `check_profiles.sh` の出力の左端に出る。`Profile 1` は自分のフォルダ名に置き換える。キーの名前は同梱の `.env.example` と同じ。
+拡張を入れたプロファイルのフォルダ名を、プロジェクトのフォルダ直下（Claude Code を起動するフォルダ）の `.env` に書く。この `.env` はプロジェクトのスキルが共有する。フォルダ名は `check_profiles.sh` の出力の左端に出る。`Profile 1` は自分のフォルダ名に置き換える。キーの名前は同梱の `.env.example` と同じ。同じキーの環境変数があれば、そちらが優先される。
 
 ```bash
-mkdir -p "$HOME/.claude-skills-env"
-echo 'CHROME_PROFILE_DIR=Profile 1' > "$HOME/.claude-skills-env/browser-session-skill.env"
+echo 'CHROME_PROFILE_DIR=Profile 1' >> .env
 ```
 
 保存しなければ `Default` を使う。拡張を `Default` に入れたときは、保存しなくてよい。
