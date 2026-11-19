@@ -22,7 +22,15 @@
 # 【重要】--load-extension はChromeのプロセス起動時にしか効かない。同じ
 # user-data-dir のChromeが既に動いていると、このスクリプトは新しいウィンドウを
 # 開くだけで拡張は読み込まれない。拡張を反映するにはChromeを完全終了させてから
-# 実行すること(--check-running で確認できる)。
+# 実行すること。
+#
+# 環境変数 CHROME_PATH / CHROME_USER_DATA で、Chromeの実行ファイルとユーザーデータのフォルダを上書きできる。
+#
+# 終了コード:
+#   0 = 起動した
+#   1 = Chrome・プロファイル・拡張の manifest.json が見つからない
+#   4 = CHROME_LOAD_EXTENSIONS を渡したが、Chromeが既に起動している(完全に終了してから再実行)
+#   5 = ブランド版のGoogle Chromeに CHROME_LOAD_EXTENSIONS を渡した
 set -uo pipefail
 
 ENV_FILE="$PWD/.env"

@@ -4,6 +4,17 @@
 # ブラウザ自動操作の接続先は「拡張が入っているプロファイル」で決まるため、
 # 想定外のプロファイルに拡張が入っていないかをここで確認する。
 # 出力の★が付いたプロファイルが自動操作の対象になりうる。
+#
+# 使い方:
+#   scripts/check_profiles.sh
+#
+# 環境変数 CHROME_USER_DATA があれば、それをChromeのユーザーデータのフォルダにする。
+#
+# 終了コード:
+#   0 = 拡張が入ったプロファイルがちょうど1つ(正常)
+#   1 = ChromeのUser Dataフォルダが見つからない
+#   2 = どのプロファイルにも入っていない(Pythonが無いときも、拡張の名前を読めずにこれになる)
+#   3 = 2つ以上に入っている(接続先が揺れる恐れ)
 set -uo pipefail
 
 USER_DATA="${CHROME_USER_DATA:-$HOME/AppData/Local/Google/Chrome/User Data}"
