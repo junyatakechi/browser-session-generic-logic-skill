@@ -1,3 +1,10 @@
+---
+sources:
+  S1:
+    name: "scripts/check_profiles.sh"
+    checked: "2026-11-19"
+---
+
 # 設定の不足
 
 ## 扱うこと
@@ -20,7 +27,7 @@
 
 `check_profiles.sh` が終了コード `2`（どのプロファイルにも拡張が入っていない）か `3`（2つ以上に入っている）を返したら、README の「セットアップ」の「Chromeの準備」を案内する。`2` のときに `python --version` が通らなければ、「Pythonを入れる」を案内する。
 
-1. （知見）`check_profiles.sh` は拡張の名前を Python で読むので、Python が無いと、拡張が入っていても見つけられず `2` を返す。（出典：scripts/check_profiles.sh@2026-11-19）
+1. （知見）`check_profiles.sh` は拡張の名前を Python で読むので、Python が無いと、拡張が入っていても見つけられず `2` を返す。（出典：S1）
 
 ### 3. `launch_profile.sh` の1は、Chrome かプロファイルの場所
 
@@ -30,7 +37,7 @@
 
 ### 4. `launch_profile.sh` の4は、Chrome が起動したまま
 
-`launch_profile.sh` が終了コード `4` を返したら、設定の不足ではない。Chrome を完全に終了してから実行し直すよう、ユーザーに頼む。
+`launch_profile.sh` が終了コード `4` を返したら、設定の不足ではない。Chrome を完全に終了してから実行し直すよう、指示者に頼む。
 
 1. 記録なし
 
@@ -54,7 +61,7 @@
 
 ### 8. 設定は補わない
 
-設定は補わない。`chrome://` のページは Claude から開けないので、Chrome の設定の変更はユーザーにしてもらう。
+設定は補わない。`chrome://` のページは Claude から開けないので、Chrome の設定の変更は指示者にしてもらう。
 
 1. 記録なし
 
