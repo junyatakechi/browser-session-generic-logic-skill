@@ -2,7 +2,7 @@
 name: browser-session-generic-logic-skill
 description: "文脈: Claude in Chrome によるブラウザの操作。種類: 一般的な業務知識。使う場面: 名前で指名されたときだけ使い、会話の内容からは選ばない。"
 metadata:
-  skill-version: "2.0.2"
+  skill-version: "2.0.3"
   design-name: "人の判断を切り出すAgent Skillsの設計"
   design-version: "6.0.1"
   design-url: "https://zenn.dev/jayt/articles/agent-skills-judgment-extraction"

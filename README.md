@@ -14,11 +14,11 @@ Claude in Chrome でブラウザを操作するときの、一般的な判断を
 
 ## インストール
 
-```bash
-git clone https://github.com/junyatakechi/browser-session-generic-logic-skill.git ~/.claude/skills/browser-session-generic-logic-skill
-```
+プロジェクトのフォルダで、`.agents/skills/` にクローンする。
 
-特定のプロジェクトだけで使うなら、`<プロジェクト>/.claude/skills/` の中でクローンする。
+```bash
+git clone https://github.com/junyatakechi/browser-session-generic-logic-skill.git .agents/skills/browser-session-generic-logic-skill
+```
 
 ## セットアップ
 
