@@ -14,7 +14,7 @@
 #
 # 対象のプロファイルは、環境変数 CHROME_PROFILE_DIR、起動フォルダ(プロジェクトのフォルダ直下)の
 # .env の CHROME_PROFILE_DIR の順に決まる(launch_profile.sh と同じ)。
-#   例: CHROME_PROFILE_DIR=Profile 9,Profile 13
+#   例: CHROME_PROFILE_DIR="Profile 9, Profile 13"(値全体を " で囲む。項目ごとには囲まない)
 # 環境変数 CHROME_USER_DATA があれば、それをChromeのユーザーデータのフォルダにする。
 #
 # 終了コード:
