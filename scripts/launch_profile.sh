@@ -14,6 +14,9 @@
 # CHROME_PROFILE_DIR にカンマ区切りで複数書いたとき(1つのプロジェクトで複数の Claude
 # アカウントを使うとき)は、引数を省くと、書いたプロファイルをすべて起動する。
 # つながるのは、セッションと同じ Claude アカウントでサインインした拡張だけ。
+# 項目を「Claudeアカウントのメールアドレス=プロファイル名」と書き、今の Claude Code の
+# アカウント(環境変数 CLAUDE_CODE_USER_EMAIL)に当たる項目があれば、そのプロファイルだけを起動する。
+#   例: CHROME_PROFILE_DIR="a@example.com=Profile 12, b@example.com=Profile 9"
 #
 # 未パッケージ拡張を読み込ませたい場合は CHROME_LOAD_EXTENSIONS にディレクトリを
 # カンマ区切りで渡す。どのサイト向けの拡張かはここでは関知しない(それは呼び出し元の
@@ -52,13 +55,29 @@ CHROME="${CHROME_PATH:-/c/Program Files/Google/Chrome/Application/chrome.exe}"
 USER_DATA="${CHROME_USER_DATA:-$HOME/AppData/Local/Google/Chrome/User Data}"
 
 # カンマで分け、前後の空白を落とす。引数で渡したときも同じ。
+# 「アカウント=プロファイル」の項目が今のアカウントに当たれば、そのプロファイルだけにする。
+CURRENT_ACCOUNT=$(printf '%s' "${CLAUDE_CODE_USER_EMAIL:-}" | tr '[:upper:]' '[:lower:]')
+CURRENT_PROFILE=""
 PROFILES=()
 IFS=',' read -ra RAW_PROFILES <<< "$PROFILE_SPEC"
 for p in "${RAW_PROFILES[@]}"; do
+  acct=""
+  case "$p" in
+    *=*) acct="${p%%=*}"; p="${p#*=}" ;;
+  esac
   p=$(printf '%s' "$p" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
-  [ -n "$p" ] && PROFILES+=("$p")
+  acct=$(printf '%s' "$acct" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | tr '[:upper:]' '[:lower:]')
+  [ -n "$p" ] || continue
+  PROFILES+=("$p")
+  if [ -n "$acct" ] && [ -n "$CURRENT_ACCOUNT" ] && [ "$acct" = "$CURRENT_ACCOUNT" ]; then
+    CURRENT_PROFILE="$p"
+  fi
 done
 [ "${#PROFILES[@]}" -gt 0 ] || PROFILES=(Default)
+if [ -n "$CURRENT_PROFILE" ]; then
+  echo "今の Claude アカウント $CURRENT_ACCOUNT のプロファイルだけを起動します"
+  PROFILES=("$CURRENT_PROFILE")
+fi
 
 if [ ! -f "$CHROME" ]; then
   echo "chrome.exe が見つかりません: $CHROME" >&2

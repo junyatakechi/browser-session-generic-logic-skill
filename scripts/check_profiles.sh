@@ -15,6 +15,9 @@
 # 対象のプロファイルは、環境変数 CHROME_PROFILE_DIR、起動フォルダ(プロジェクトのフォルダ直下)の
 # .env の CHROME_PROFILE_DIR の順に決まる(launch_profile.sh と同じ)。
 #   例: CHROME_PROFILE_DIR="Profile 9, Profile 13"(値全体を " で囲む。項目ごとには囲まない)
+# 項目は「Claudeアカウントのメールアドレス=プロファイル名」とも書ける。今の Claude Code の
+# アカウント(環境変数 CLAUDE_CODE_USER_EMAIL)に当たる項目があれば、そのプロファイルを示す。
+#   例: CHROME_PROFILE_DIR="a@example.com=Profile 12, b@example.com=Profile 9"
 # 環境変数 CHROME_USER_DATA があれば、それをChromeのユーザーデータのフォルダにする。
 #
 # 終了コード:
@@ -39,15 +42,26 @@ TARGET="${CHROME_PROFILE_DIR:-$ENV_PROFILE_DIR}"
 
 # カンマで分け、前後の空白を落とす。macOS標準のbash 3.2 の set -u では空の配列の展開が
 # エラーになるので、件数は TARGET_COUNT で持ち、展開は件数が1以上のときだけ行う。
+# 「アカウント=プロファイル」の項目は、今のアカウントに当たれば CURRENT_PROFILE にする。
+CURRENT_ACCOUNT=$(printf '%s' "${CLAUDE_CODE_USER_EMAIL:-}" | tr '[:upper:]' '[:lower:]')
+CURRENT_PROFILE=""
 TARGETS=()
 TARGET_COUNT=0
 if [ -n "$TARGET" ]; then
   IFS=',' read -ra RAW_TARGETS <<< "$TARGET"
   for t in "${RAW_TARGETS[@]}"; do
+    acct=""
+    case "$t" in
+      *=*) acct="${t%%=*}"; t="${t#*=}" ;;
+    esac
     t=$(printf '%s' "$t" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+    acct=$(printf '%s' "$acct" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | tr '[:upper:]' '[:lower:]')
     [ -n "$t" ] || continue
     TARGETS+=("$t")
     TARGET_COUNT=$((TARGET_COUNT + 1))
+    if [ -n "$acct" ] && [ -n "$CURRENT_ACCOUNT" ] && [ "$acct" = "$CURRENT_ACCOUNT" ]; then
+      CURRENT_PROFILE="$t"
+    fi
   done
 fi
 
@@ -161,6 +175,13 @@ if [ -n "$missing" ]; then
 fi
 joined=$(printf '%s, ' "${TARGETS[@]}")
 echo "対象: ${joined%, } (CHROME_PROFILE_DIR)"
+if [ -n "$CURRENT_PROFILE" ]; then
+  echo "今の Claude アカウント: $CURRENT_ACCOUNT → $CURRENT_PROFILE"
+elif [ -n "$CURRENT_ACCOUNT" ]; then
+  echo "今の Claude アカウント: $CURRENT_ACCOUNT (CHROME_PROFILE_DIR に対応が無いので、対象をすべて起動する)"
+else
+  echo "今の Claude アカウントが読めません(CLAUDE_CODE_USER_EMAIL が無い)。対象をすべて起動する"
+fi
 others=$((found_any - target_ext_count))
 if [ "$others" -gt 0 ]; then
   echo "Claude拡張はほかに $others 個のプロファイルにも入っています。それぞれ別の Claude アカウントでサインインしていれば、接続先は揺れません。"

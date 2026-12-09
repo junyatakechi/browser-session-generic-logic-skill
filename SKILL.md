@@ -2,7 +2,7 @@
 name: browser-session-generic-logic-skill
 description: "文脈: Claude in Chrome によるブラウザの操作。種類: 一般的な業務知識。使う場面: 名前で指名されたときだけ使い、会話の内容からは選ばない。"
 metadata:
-  skill-version: "2.3.1"
+  skill-version: "2.4.0"
   design-name: "人の判断を切り出すAgent Skillsの設計"
   design-version: "6.0.1"
   design-url: "https://zenn.dev/jayt/articles/agent-skills-judgment-extraction"
@@ -32,8 +32,8 @@ metadata:
 
 | スクリプト | 中身 |
 |---|---|
-| `<skill-dir>/scripts/check_profiles.sh` | 各プロファイルに Claude in Chrome の拡張が入っているかを一覧する。★が操作の対象で、`.env` の `CHROME_PROFILE_DIR`（カンマ区切りで複数書ける）、無ければ拡張が入ったただ1つのプロファイル |
-| `<skill-dir>/scripts/launch_profile.sh [プロファイル名]` | 指定のプロファイルで Chrome を起動する。起動済みなら新しいウィンドウが開くだけ。省くと、環境変数・起動フォルダの `.env` の `CHROME_PROFILE_DIR`（複数ならすべて）、無ければ `Default` |
+| `<skill-dir>/scripts/check_profiles.sh` | 各プロファイルに Claude in Chrome の拡張が入っているかを一覧する。★が操作の対象で、`.env` の `CHROME_PROFILE_DIR`（カンマ区切りで複数書ける）、無ければ拡張が入ったただ1つのプロファイル。今の Claude アカウントのプロファイルも示す |
+| `<skill-dir>/scripts/launch_profile.sh [プロファイル名]` | 指定のプロファイルで Chrome を起動する。起動済みなら新しいウィンドウが開くだけ。省くと、環境変数・起動フォルダの `.env` の `CHROME_PROFILE_DIR`（複数なら今の Claude アカウントのもの、決まらなければすべて）、無ければ `Default` |
 | `<skill-dir>/scripts/wait_for_download.sh <開始時刻> [--max-mb N] [--pattern GLOB] [--timeout S] [--dir DIR]` | ダウンロードの完了を待ち、サイズが上限を超えていないかを確かめる。完了したらパスを標準出力に出す |
 
 # このスキルの設計上の決まりごと

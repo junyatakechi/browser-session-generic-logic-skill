@@ -46,13 +46,13 @@ winget install --id Python.Python.3.14 --exact
 
 `.env.example` のキーを、プロジェクトのフォルダ直下（Claude Code を起動するフォルダ）の `.env` に足し、そのプロジェクトで使う Claude アカウントの拡張を入れたプロファイルのフォルダ名を書く。フォルダ名は `check_profiles.sh` の出力の左端に出る。キーの中身は `.env.example` のコメントにある。`.env` はプロジェクトのスキルで共有する。拡張を `Default` だけに入れたときは、書かなくてよい。拡張を2つ以上のプロファイルに入れたときは、必ず書く。
 
-1つのプロジェクトで複数の Claude アカウントを使うときは、それぞれのアカウントのプロファイルを、カンマで区切り、値全体を `"` で囲んで書く。項目ごとに `"` で囲まない（`"Profile 9","Profile 13"`）。python-dotenv や Node の dotenv など、ほかの道具が `.env` を正しく読めなくなる。カンマの前後の空白は、あっても無くてもよい。
+1つのプロジェクトで複数の Claude アカウントを使うときは、それぞれのアカウントのメールアドレスとプロファイルを `=` でつないで、カンマで区切り、値全体を `"` で囲んで書く。項目ごとに `"` で囲まない（`"a@example.com=Profile 12","b@example.com=Profile 9"`）。python-dotenv や Node の dotenv など、ほかの道具が `.env` を正しく読めなくなる。カンマと `=` の前後の空白は、あっても無くてもよい。
 
 ```
-CHROME_PROFILE_DIR="Profile 9, Profile 13"
+CHROME_PROFILE_DIR="a@example.com=Profile 12, b@example.com=Profile 9"
 ```
 
-`launch_profile.sh` を引数なしで実行すると、書いたプロファイルをすべて起動する。つながるのは、そのときの Claude Code と同じアカウントでサインインした拡張だけ。
+`launch_profile.sh` を引数なしで実行すると、今の Claude Code のアカウント（環境変数 `CLAUDE_CODE_USER_EMAIL`）のプロファイルだけを起動する。今のアカウントが読めないときや、対応が書いてないときは、書いたプロファイルをすべて起動する。つながるのは、そのときの Claude Code と同じアカウントでサインインした拡張だけ。メールアドレスを省いて `"Profile 12, Profile 9"` と書いてもよく、そのときはすべて起動する。
 
 Chromeやフォルダの場所が既定と違うときは、次の環境変数を設定する。設定しなければ既定を使う。
 
