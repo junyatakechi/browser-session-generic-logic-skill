@@ -18,7 +18,8 @@
 # 項目は「Claudeアカウントのメールアドレス=プロファイル名」とも書ける。今の Claude Code の
 # アカウントに当たる項目があれば、そのプロファイルを示す。今のアカウントは、環境変数
 # CLAUDE_CODE_USER_EMAIL(Claude Desktop が入れる)、無ければ `claude auth status` の email で決まる
-# (ターミナルの claude は CLAUDE_CODE_USER_EMAIL を入れない)。
+# (ターミナルの claude は CLAUDE_CODE_USER_EMAIL を入れない)。`claude auth status` を読むのは、
+# Claude Desktop 以外(CLAUDE_CODE_ENTRYPOINT が claude-desktop でない)のときだけ。
 #   例: CHROME_PROFILE_DIR="a@example.com=Profile 12, b@example.com=Profile 9"
 # 環境変数 CHROME_USER_DATA があれば、それをChromeのユーザーデータのフォルダにする。
 #
@@ -47,9 +48,12 @@ TARGET="${CHROME_PROFILE_DIR:-$ENV_PROFILE_DIR}"
 # 「アカウント=プロファイル」の項目は、今のアカウントに当たれば CURRENT_PROFILE にする。
 CURRENT_ACCOUNT="${CLAUDE_CODE_USER_EMAIL:-}"
 # claude の起動は数秒かかるので、「アカウント=プロファイル」の項目があるときだけ聞く。
+# claude auth status はターミナルの claude のアカウントを返すので、Claude Desktop のセッション
+# (CLAUDE_CODE_ENTRYPOINT=claude-desktop)では聞かない。Desktop と CLI で別のアカウントを使うことがある。
 case "$TARGET" in
   *=*)
-    if [ -z "$CURRENT_ACCOUNT" ] && command -v claude >/dev/null 2>&1; then
+    if [ -z "$CURRENT_ACCOUNT" ] && [ "${CLAUDE_CODE_ENTRYPOINT:-}" != "claude-desktop" ] \
+       && command -v claude >/dev/null 2>&1; then
       CURRENT_ACCOUNT=$(claude auth status </dev/null 2>/dev/null \
         | sed -n 's/^[[:space:]]*"email":[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
     fi
@@ -192,7 +196,7 @@ if [ -n "$CURRENT_PROFILE" ]; then
 elif [ -n "$CURRENT_ACCOUNT" ]; then
   echo "今の Claude アカウント: $CURRENT_ACCOUNT (CHROME_PROFILE_DIR に対応が無いので、対象をすべて起動する)"
 else
-  echo "今の Claude アカウントが読めません(CLAUDE_CODE_USER_EMAIL も claude auth status の email も無い)。対象をすべて起動する"
+  echo "今の Claude アカウントが読めません(CLAUDE_CODE_USER_EMAIL が無く、claude auth status も使えない)。対象をすべて起動する"
 fi
 others=$((found_any - target_ext_count))
 if [ "$others" -gt 0 ]; then

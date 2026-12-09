@@ -17,7 +17,8 @@
 # 項目を「Claudeアカウントのメールアドレス=プロファイル名」と書き、今の Claude Code の
 # アカウントに当たる項目があれば、そのプロファイルだけを起動する。今のアカウントは、環境変数
 # CLAUDE_CODE_USER_EMAIL(Claude Desktop が入れる)、無ければ `claude auth status` の email で決まる
-# (ターミナルの claude は CLAUDE_CODE_USER_EMAIL を入れない)。
+# (ターミナルの claude は CLAUDE_CODE_USER_EMAIL を入れない)。`claude auth status` を読むのは、
+# Claude Desktop 以外(CLAUDE_CODE_ENTRYPOINT が claude-desktop でない)のときだけ。
 #   例: CHROME_PROFILE_DIR="a@example.com=Profile 12, b@example.com=Profile 9"
 #
 # 未パッケージ拡張を読み込ませたい場合は CHROME_LOAD_EXTENSIONS にディレクトリを
@@ -60,9 +61,12 @@ USER_DATA="${CHROME_USER_DATA:-$HOME/AppData/Local/Google/Chrome/User Data}"
 # 「アカウント=プロファイル」の項目が今のアカウントに当たれば、そのプロファイルだけにする。
 CURRENT_ACCOUNT="${CLAUDE_CODE_USER_EMAIL:-}"
 # claude の起動は数秒かかるので、「アカウント=プロファイル」の項目があるときだけ聞く。
+# claude auth status はターミナルの claude のアカウントを返すので、Claude Desktop のセッション
+# (CLAUDE_CODE_ENTRYPOINT=claude-desktop)では聞かない。Desktop と CLI で別のアカウントを使うことがある。
 case "$PROFILE_SPEC" in
   *=*)
-    if [ -z "$CURRENT_ACCOUNT" ] && command -v claude >/dev/null 2>&1; then
+    if [ -z "$CURRENT_ACCOUNT" ] && [ "${CLAUDE_CODE_ENTRYPOINT:-}" != "claude-desktop" ] \
+       && command -v claude >/dev/null 2>&1; then
       CURRENT_ACCOUNT=$(claude auth status </dev/null 2>/dev/null \
         | sed -n 's/^[[:space:]]*"email":[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
     fi
