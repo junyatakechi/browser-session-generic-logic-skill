@@ -55,6 +55,13 @@ Windows では、プロファイルは `$HOME/AppData/Local/Google/Chrome/User D
 
 1. （知見）Chrome のユーザーデータの既定の置き場所と、Cookie の保存先。OSで異なる。（出典：なし）
 
+### 8. ★のプロファイルを起動しても「アカウントに接続していない」と返るなら、サインインを指示者に頼む
+
+`launch_profile.sh` で★のプロファイルを起動し、【接続を待つ秒数】待っても、道具が「拡張はこのコンピューターのブラウザで動いているが、Claude Desktop のアカウントと組織には接続していない」と返すなら、起動の問題ではなく、拡張のサインインの問題と見る。起動し直さず、拡張を入れ直さない。拡張へのサインインを代行せず、指示者に、★のプロファイルの Chrome で拡張のアイコンを押し、Claude Desktop と同じアカウントと組織でサインインするよう頼む。サインインし直すために拡張からサインアウトするなら、拡張に保存したショートカットと予定のタスクが消えることを添える。サインインのあと、道具を呼び直して確かめる。
+
+1. （原因）Profile 9 の Chrome を起動し、拡張とそのネイティブホストも動いていたが、`list_connected_browsers` は待っても0件のままで、`tabs_context_mcp` は2回とも「拡張は動いているがアカウントに接続していない」と返した。起動では直らなかった。（発生日：2026-12-09）
+2. （知見）拡張がサインアウトしている・別のアカウントや組織でサインインしている・組織が許していない・再接続の途中のどれでも同じ文が返り、Claude Desktop にはどれか見分けられない。拡張は、ブラウザを再起動するとサインアウトすることがある。（出典：なし）
+
 ## 判断定数
 
 | 名前 | 値 | 単位 | 理由 |
@@ -69,7 +76,7 @@ Windows では、プロファイルは `$HOME/AppData/Local/Google/Chrome/User D
 
 | 材料 | 種類 | 必須 | 形 | 無いとき |
 |---|---|---|---|---|
-| `list_connected_browsers` の結果 | 対象の値 | ○ | 件数（例：`0`）か、`"Claude in Chrome is not connected"` のエラー | 判断できない。`list_connected_browsers` を呼ぶ |
+| `list_connected_browsers` の結果 | 対象の値 | ○ | 件数（例：`0`）か、`"Claude in Chrome is not connected"` のエラー。エラーなら、拡張が動いているがアカウントに接続していないと書かれているか | 判断できない。`list_connected_browsers` を呼ぶ |
 | 起動したばかりか | 対象の値 | — | `true`/`false` | 起動したばかりではないとして答える |
 
 ## 計算
@@ -81,3 +88,4 @@ Windows では、プロファイルは `$HOME/AppData/Local/Google/Chrome/User D
 答え方1：Claude in Chrome の `list_connected_browsers`。疑いがあれば `<skill-dir>/scripts/check_profiles.sh`。
 答え方2：`<skill-dir>/scripts/launch_profile.sh`。
 答え方4：`<skill-dir>/scripts/check_profiles.sh`。
+答え方8：Claude in Chrome の `tabs_context_mcp` などが返すエラー文。
