@@ -5,7 +5,8 @@
 # そのアカウントでサインインしておく。接続先に出るのは、セッションと同じアカウントで
 # サインインした拡張だけなので、アカウントが違えば、拡張が入ったプロファイルが
 # 2つ以上あっても接続先は揺れない。
-# 出力の★が操作の対象。CHROME_PROFILE_DIR があればそのプロファイル、無ければ
+# 出力の★が操作の対象。CHROME_PROFILE_DIR があればそのプロファイル(カンマ区切りで
+# 複数書ける。1つのプロジェクトで複数の Claude アカウントを使うとき)、無ければ
 # 拡張が入ったただ1つのプロファイル。
 #
 # 使い方:
@@ -13,14 +14,15 @@
 #
 # 対象のプロファイルは、環境変数 CHROME_PROFILE_DIR、起動フォルダ(プロジェクトのフォルダ直下)の
 # .env の CHROME_PROFILE_DIR の順に決まる(launch_profile.sh と同じ)。
+#   例: CHROME_PROFILE_DIR=Profile 9,Profile 13
 # 環境変数 CHROME_USER_DATA があれば、それをChromeのユーザーデータのフォルダにする。
 #
 # 終了コード:
-#   0 = ★のプロファイルに拡張が入っている(正常)
+#   0 = ★のプロファイルすべてに拡張が入っている(正常)
 #   1 = ChromeのUser Dataフォルダが見つからない
 #   2 = どのプロファイルにも入っていない(Pythonが無いときも、拡張の名前を読めずにこれになる)
 #   3 = 2つ以上に入っていて、CHROME_PROFILE_DIR が無い(どれが対象か決められない)
-#   6 = CHROME_PROFILE_DIR のプロファイルに拡張が入っていない
+#   6 = CHROME_PROFILE_DIR のプロファイルのどれかに拡張が入っていない(無いプロファイル名も含む)
 set -uo pipefail
 
 USER_DATA="${CHROME_USER_DATA:-$HOME/AppData/Local/Google/Chrome/User Data}"
@@ -34,6 +36,29 @@ if [ -f "$ENV_FILE" ]; then
     | tail -n 1 | tr -d '\r' | sed -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/")
 fi
 TARGET="${CHROME_PROFILE_DIR:-$ENV_PROFILE_DIR}"
+
+# カンマで分け、前後の空白を落とす。macOS標準のbash 3.2 の set -u では空の配列の展開が
+# エラーになるので、件数は TARGET_COUNT で持ち、展開は件数が1以上のときだけ行う。
+TARGETS=()
+TARGET_COUNT=0
+if [ -n "$TARGET" ]; then
+  IFS=',' read -ra RAW_TARGETS <<< "$TARGET"
+  for t in "${RAW_TARGETS[@]}"; do
+    t=$(printf '%s' "$t" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+    [ -n "$t" ] || continue
+    TARGETS+=("$t")
+    TARGET_COUNT=$((TARGET_COUNT + 1))
+  done
+fi
+
+# $1 が CHROME_PROFILE_DIR のどれかなら真
+is_target() {
+  [ "$TARGET_COUNT" -gt 0 ] || return 1
+  for t in "${TARGETS[@]}"; do
+    [ "$t" = "$1" ] && return 0
+  done
+  return 1
+}
 
 if [ ! -d "$USER_DATA" ]; then
   echo "Chrome の User Data ディレクトリが見つかりません: $USER_DATA" >&2
@@ -67,7 +92,8 @@ lookup_label() {
 
 found_any=0
 only_ext=""
-target_has_ext=0
+target_ext_count=0
+EXT_PROFILES=","
 for prof_path in "$USER_DATA"/*/; do
   prof=$(basename "$prof_path")
   case "$prof" in
@@ -96,12 +122,13 @@ except Exception: print('')
   label=$(lookup_label "$prof")
   [ -n "$label" ] || label="(不明)"
   mark=" "
-  [ "$prof" = "$TARGET" ] && mark="★"
+  is_target "$prof" && mark="★"
   if [ -n "$hits" ]; then
     printf '%s %-12s %-46s Claude拡張:%s\n' "$mark" "$prof" "$label" "$hits"
     found_any=$((found_any + 1))
     [ -n "$only_ext" ] || only_ext="$prof"
-    [ "$prof" = "$TARGET" ] && target_has_ext=1
+    EXT_PROFILES="$EXT_PROFILES$prof,"
+    is_target "$prof" && target_ext_count=$((target_ext_count + 1))
   else
     printf '%s %-12s %-46s -\n' "$mark" "$prof" "$label"
   fi
@@ -112,20 +139,29 @@ if [ "$found_any" -eq 0 ]; then
   echo "警告: Claude拡張が入ったプロファイルがありません。自動操作はできません。" >&2
   exit 2
 fi
-if [ -z "$TARGET" ]; then
+if [ "$TARGET_COUNT" -eq 0 ]; then
   if [ "$found_any" -gt 1 ]; then
     echo "警告: Claude拡張が $found_any 個のプロファイルに入っていて、CHROME_PROFILE_DIR がありません。" >&2
-    echo "このプロジェクトで使う Claude アカウントの拡張が入ったプロファイルを、.env の CHROME_PROFILE_DIR に書いてください。" >&2
+    echo "このプロジェクトで使う Claude アカウントの拡張が入ったプロファイルを、.env の CHROME_PROFILE_DIR に書いてください(複数ならカンマ区切り)。" >&2
     exit 3
   fi
   echo "対象: $only_ext (Claude拡張が入っているプロファイルは1つだけです。CHROME_PROFILE_DIR はありません)"
   exit 0
 fi
-if [ "$target_has_ext" -eq 0 ]; then
-  echo "警告: CHROME_PROFILE_DIR のプロファイル '$TARGET' に Claude拡張が入っていません。" >&2
+missing=""
+for t in "${TARGETS[@]}"; do
+  case "$EXT_PROFILES" in
+    *",$t,"*) ;;
+    *) missing="${missing:+$missing, }$t" ;;
+  esac
+done
+if [ -n "$missing" ]; then
+  echo "警告: CHROME_PROFILE_DIR のプロファイル '$missing' に Claude拡張が入っていません(プロファイル名の誤りを含む)。" >&2
   exit 6
 fi
-echo "対象: $TARGET (CHROME_PROFILE_DIR)"
-if [ "$found_any" -gt 1 ]; then
-  echo "Claude拡張はほかに $((found_any - 1)) 個のプロファイルにも入っています。それぞれ別の Claude アカウントでサインインしていれば、接続先は揺れません。"
+joined=$(printf '%s, ' "${TARGETS[@]}")
+echo "対象: ${joined%, } (CHROME_PROFILE_DIR)"
+others=$((found_any - target_ext_count))
+if [ "$others" -gt 0 ]; then
+  echo "Claude拡張はほかに $others 個のプロファイルにも入っています。それぞれ別の Claude アカウントでサインインしていれば、接続先は揺れません。"
 fi

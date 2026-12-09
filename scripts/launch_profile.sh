@@ -11,6 +11,9 @@
 # 既定のプロファイルは、環境変数 CHROME_PROFILE_DIR、環境ファイル
 # 起動フォルダ(プロジェクトのフォルダ直下)の .env の CHROME_PROFILE_DIR、Default の順に決まる。
 # 拡張を入れたプロファイル名は利用者ごとに違うので、スキルには書かず .env が持つ。
+# CHROME_PROFILE_DIR にカンマ区切りで複数書いたとき(1つのプロジェクトで複数の Claude
+# アカウントを使うとき)は、引数を省くと、書いたプロファイルをすべて起動する。
+# つながるのは、セッションと同じ Claude アカウントでサインインした拡張だけ。
 #
 # 未パッケージ拡張を読み込ませたい場合は CHROME_LOAD_EXTENSIONS にディレクトリを
 # カンマ区切りで渡す。どのサイト向けの拡張かはここでは関知しない(それは呼び出し元の
@@ -40,9 +43,22 @@ if [ -f "$ENV_FILE" ]; then
   ENV_PROFILE_DIR=$(sed -n 's/^[[:space:]]*CHROME_PROFILE_DIR[[:space:]]*=[[:space:]]*//p' "$ENV_FILE" \
     | tail -n 1 | tr -d '\r' | sed -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/")
 fi
-PROFILE_DIR="${1:-${CHROME_PROFILE_DIR:-${ENV_PROFILE_DIR:-Default}}}"
+if [ -n "${1:-}" ]; then
+  PROFILE_SPEC="$1"
+else
+  PROFILE_SPEC="${CHROME_PROFILE_DIR:-${ENV_PROFILE_DIR:-Default}}"
+fi
 CHROME="${CHROME_PATH:-/c/Program Files/Google/Chrome/Application/chrome.exe}"
 USER_DATA="${CHROME_USER_DATA:-$HOME/AppData/Local/Google/Chrome/User Data}"
+
+# カンマで分け、前後の空白を落とす。引数で渡したときも同じ。
+PROFILES=()
+IFS=',' read -ra RAW_PROFILES <<< "$PROFILE_SPEC"
+for p in "${RAW_PROFILES[@]}"; do
+  p=$(printf '%s' "$p" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+  [ -n "$p" ] && PROFILES+=("$p")
+done
+[ "${#PROFILES[@]}" -gt 0 ] || PROFILES=(Default)
 
 if [ ! -f "$CHROME" ]; then
   echo "chrome.exe が見つかりません: $CHROME" >&2
@@ -50,14 +66,18 @@ if [ ! -f "$CHROME" ]; then
   exit 1
 fi
 
-if [ ! -d "$USER_DATA/$PROFILE_DIR" ]; then
-  echo "プロファイルディレクトリが見つかりません: $USER_DATA/$PROFILE_DIR" >&2
-  echo "利用可能なプロファイル:" >&2
-  ls -1d "$USER_DATA"/Default "$USER_DATA"/Profile\ * 2>/dev/null | xargs -n1 basename >&2
-  exit 1
-fi
+for PROFILE_DIR in "${PROFILES[@]}"; do
+  if [ ! -d "$USER_DATA/$PROFILE_DIR" ]; then
+    echo "プロファイルディレクトリが見つかりません: $USER_DATA/$PROFILE_DIR" >&2
+    echo "利用可能なプロファイル:" >&2
+    for d in "$USER_DATA"/Default "$USER_DATA"/Profile\ *; do
+      [ -d "$d" ] && basename "$d" >&2
+    done
+    exit 1
+  fi
+done
 
-ARGS=(--profile-directory="$PROFILE_DIR")
+ARGS=()
 
 # 【重要】ブランド版のGoogle Chromeは 137 以降 --load-extension を削除した。
 # 渡してもエラーにならず黙って無視されるだけなので、ここで明示的に落とす。
@@ -105,10 +125,12 @@ if [ -n "${CHROME_LOAD_EXTENSIONS:-}" ] \
 fi
 
 # Chromeは起動直後に自分をデーモン化するため、ここでのバックグラウンド起動で問題ない
-"$CHROME" "${ARGS[@]}" >/dev/null 2>&1 &
-disown 2>/dev/null || true
-
-echo "起動しました: プロファイル '$PROFILE_DIR'"
-echo "パス: $USER_DATA/$PROFILE_DIR"
+# ARGS が空のとき、macOS標準のbash 3.2 の set -u で "${ARGS[@]}" がエラーにならないよう、+ で展開する。
+for PROFILE_DIR in "${PROFILES[@]}"; do
+  "$CHROME" --profile-directory="$PROFILE_DIR" ${ARGS[@]+"${ARGS[@]}"} >/dev/null 2>&1 &
+  disown 2>/dev/null || true
+  echo "起動しました: プロファイル '$PROFILE_DIR'"
+  echo "パス: $USER_DATA/$PROFILE_DIR"
+done
 echo
 echo "次に list_connected_browsers を呼び、エントリが1件であることを確認すること。"

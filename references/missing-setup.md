@@ -25,7 +25,7 @@ sources:
 
 ### 2. `check_profiles.sh` の2・3・6は、拡張の入り先か `CHROME_PROFILE_DIR`
 
-`check_profiles.sh` が終了コード `2`（どのプロファイルにも拡張が入っていない）を返したら、README の「セットアップ」の「Chromeの準備」を案内する。`python --version` が通らなければ、「Pythonを入れる」を案内する。`3`（2つ以上に入っていて、`CHROME_PROFILE_DIR` が無い）か `6`（`CHROME_PROFILE_DIR` のプロファイルに拡張が入っていない）を返したら、起動フォルダの `.env` の `CHROME_PROFILE_DIR` が無いか誤っている。README の「セットアップ」の「プロファイルとChromeの場所を指定する」を案内する。拡張が入ったプロファイルが2つ以上あること自体は、設定の不足として扱わない。
+`check_profiles.sh` が終了コード `2`（どのプロファイルにも拡張が入っていない）を返したら、README の「セットアップ」の「Chromeの準備」を案内する。`python --version` が通らなければ、「Pythonを入れる」を案内する。`3`（2つ以上に入っていて、`CHROME_PROFILE_DIR` が無い）か `6`（`CHROME_PROFILE_DIR` に書いたプロファイルのどれかに拡張が入っていない）を返したら、起動フォルダの `.env` の `CHROME_PROFILE_DIR` が無いか誤っている。README の「セットアップ」の「プロファイルとChromeの場所を指定する」を案内する。拡張が入ったプロファイルが2つ以上あること自体は、設定の不足として扱わない。
 
 1. （知見）`check_profiles.sh` は拡張の名前を Python で読むので、Python が無いと、拡張が入っていても見つけられず `2` を返す。（出典：S1）
 2. （根拠）指示者が、2つの Claude アカウントを、拡張を入れた2つのプロファイルにそれぞれ紐づけて使うと決めた。（決定日：2026-12-09）
