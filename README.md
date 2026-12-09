@@ -52,7 +52,7 @@ winget install --id Python.Python.3.14 --exact
 CHROME_PROFILE_DIR="a@example.com=Profile 12, b@example.com=Profile 9"
 ```
 
-`launch_profile.sh` を引数なしで実行すると、今の Claude Code のアカウント（環境変数 `CLAUDE_CODE_USER_EMAIL`）のプロファイルだけを起動する。今のアカウントが読めないときや、対応が書いてないときは、書いたプロファイルをすべて起動する。つながるのは、そのときの Claude Code と同じアカウントでサインインした拡張だけ。メールアドレスを省いて `"Profile 12, Profile 9"` と書いてもよく、そのときはすべて起動する。
+`launch_profile.sh` を引数なしで実行すると、今の Claude Code のアカウントのプロファイルだけを起動する。今のアカウントは、Claude Desktop では環境変数 `CLAUDE_CODE_USER_EMAIL`、ターミナルの `claude` では `claude auth status` の `email` で決まる。今のアカウントが読めないときや、対応が書いてないときは、書いたプロファイルをすべて起動する。つながるのは、そのときの Claude Code と同じアカウントでサインインした拡張だけ。メールアドレスを省いて `"Profile 12, Profile 9"` と書いてもよく、そのときはすべて起動する。
 
 Chromeやフォルダの場所が既定と違うときは、次の環境変数を設定する。設定しなければ既定を使う。
 

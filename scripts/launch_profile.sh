@@ -15,7 +15,9 @@
 # アカウントを使うとき)は、引数を省くと、書いたプロファイルをすべて起動する。
 # つながるのは、セッションと同じ Claude アカウントでサインインした拡張だけ。
 # 項目を「Claudeアカウントのメールアドレス=プロファイル名」と書き、今の Claude Code の
-# アカウント(環境変数 CLAUDE_CODE_USER_EMAIL)に当たる項目があれば、そのプロファイルだけを起動する。
+# アカウントに当たる項目があれば、そのプロファイルだけを起動する。今のアカウントは、環境変数
+# CLAUDE_CODE_USER_EMAIL(Claude Desktop が入れる)、無ければ `claude auth status` の email で決まる
+# (ターミナルの claude は CLAUDE_CODE_USER_EMAIL を入れない)。
 #   例: CHROME_PROFILE_DIR="a@example.com=Profile 12, b@example.com=Profile 9"
 #
 # 未パッケージ拡張を読み込ませたい場合は CHROME_LOAD_EXTENSIONS にディレクトリを
@@ -56,7 +58,17 @@ USER_DATA="${CHROME_USER_DATA:-$HOME/AppData/Local/Google/Chrome/User Data}"
 
 # カンマで分け、前後の空白を落とす。引数で渡したときも同じ。
 # 「アカウント=プロファイル」の項目が今のアカウントに当たれば、そのプロファイルだけにする。
-CURRENT_ACCOUNT=$(printf '%s' "${CLAUDE_CODE_USER_EMAIL:-}" | tr '[:upper:]' '[:lower:]')
+CURRENT_ACCOUNT="${CLAUDE_CODE_USER_EMAIL:-}"
+# claude の起動は数秒かかるので、「アカウント=プロファイル」の項目があるときだけ聞く。
+case "$PROFILE_SPEC" in
+  *=*)
+    if [ -z "$CURRENT_ACCOUNT" ] && command -v claude >/dev/null 2>&1; then
+      CURRENT_ACCOUNT=$(claude auth status </dev/null 2>/dev/null \
+        | sed -n 's/^[[:space:]]*"email":[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
+    fi
+    ;;
+esac
+CURRENT_ACCOUNT=$(printf '%s' "$CURRENT_ACCOUNT" | tr '[:upper:]' '[:lower:]')
 CURRENT_PROFILE=""
 PROFILES=()
 IFS=',' read -ra RAW_PROFILES <<< "$PROFILE_SPEC"

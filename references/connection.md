@@ -16,11 +16,12 @@ Claude in Chrome でブラウザを操作する前に、接続先をどう確か
 
 ### 0. 判断全体
 
-Claude in Chrome の拡張を、Claude のアカウントごとに、自動操作に使う専用のプロファイル1つに入れ、それぞれの拡張にそのアカウントでサインインしているときに、次のとおりにする。操作の対象は、起動フォルダの `.env` の `CHROME_PROFILE_DIR` が指すプロファイル（`check_profiles.sh` の★）で、拡張が入ったプロファイルが1つだけなら、`CHROME_PROFILE_DIR` が無くてもそれになる。1つのプロジェクトで複数の Claude アカウントを使うときは、`CHROME_PROFILE_DIR` に、それぞれのアカウントのプロファイルを `<Claudeアカウントのメールアドレス>=<プロファイル名>` の形でカンマ区切りで書き、★が複数になる。今の Claude Code のアカウント（環境変数 `CLAUDE_CODE_USER_EMAIL`）に当たる項目があれば、そのプロファイルが今の接続先になる（`check_profiles.sh` の「今の Claude アカウント」の行）。どの設定が足りないかは、この判断では答えない（→ [設定の不足](missing-setup.md)）。
+Claude in Chrome の拡張を、Claude のアカウントごとに、自動操作に使う専用のプロファイル1つに入れ、それぞれの拡張にそのアカウントでサインインしているときに、次のとおりにする。操作の対象は、起動フォルダの `.env` の `CHROME_PROFILE_DIR` が指すプロファイル（`check_profiles.sh` の★）で、拡張が入ったプロファイルが1つだけなら、`CHROME_PROFILE_DIR` が無くてもそれになる。1つのプロジェクトで複数の Claude アカウントを使うときは、`CHROME_PROFILE_DIR` に、それぞれのアカウントのプロファイルを `<Claudeアカウントのメールアドレス>=<プロファイル名>` の形でカンマ区切りで書き、★が複数になる。今の Claude Code のアカウント（環境変数 `CLAUDE_CODE_USER_EMAIL`、無ければ `claude auth status` の `email`）に当たる項目があれば、そのプロファイルが今の接続先になる（`check_profiles.sh` の「今の Claude アカウント」の行）。どの設定が足りないかは、この判断では答えない（→ [設定の不足](missing-setup.md)）。
 
 - （根拠）指示者が、プロジェクトによって複数の Claude アカウントを使うことがあるとした。（決定日：2026-12-09）
 - （根拠）指示者が、`.env` にアカウントとプロファイルの対応を置くと決めた。（決定日：2026-12-09）
-- （知見）Claude Desktop の Code タブのセッションでは、`CLAUDE_CODE_USER_EMAIL` に Claude Desktop のアカウントのメールアドレスが入っていて、その値に対応させた Profile 12 の拡張がつながった。ターミナルの `claude` で入るかは確かめていない。（実測：2026-12-09〜2026-12-09・1件）
+- （知見）Claude Desktop の Code タブのセッションでは、`CLAUDE_CODE_USER_EMAIL` に Claude Desktop のアカウントのメールアドレスが入っていて、その値に対応させた Profile 12 の拡張がつながった。（実測：2026-12-09〜2026-12-09・1件）
+- （知見）ターミナルの `claude -p`（Claude Code 2.1.339）では `CLAUDE_CODE_USER_EMAIL` が入っていなかった。`claude auth status` の `email` は、ターミナルの `claude` がログインしているアカウントを返し、Claude Desktop のアカウントとは別だった。（実測：2026-12-09〜2026-12-09・1件）
 - （知見）拡張はプロファイルごとに入り、拡張1つが `list_connected_browsers` の1件（`deviceId` 付き）に当たる。（出典：なし）
 - （知見）拡張は、Claude Code と同じ claude.ai のアカウントと組織でサインインしていないとつながらない。違えば、道具は「not connected」を返す。（出典：S1）
 

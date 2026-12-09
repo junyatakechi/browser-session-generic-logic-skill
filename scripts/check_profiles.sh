@@ -16,7 +16,9 @@
 # .env の CHROME_PROFILE_DIR の順に決まる(launch_profile.sh と同じ)。
 #   例: CHROME_PROFILE_DIR="Profile 9, Profile 13"(値全体を " で囲む。項目ごとには囲まない)
 # 項目は「Claudeアカウントのメールアドレス=プロファイル名」とも書ける。今の Claude Code の
-# アカウント(環境変数 CLAUDE_CODE_USER_EMAIL)に当たる項目があれば、そのプロファイルを示す。
+# アカウントに当たる項目があれば、そのプロファイルを示す。今のアカウントは、環境変数
+# CLAUDE_CODE_USER_EMAIL(Claude Desktop が入れる)、無ければ `claude auth status` の email で決まる
+# (ターミナルの claude は CLAUDE_CODE_USER_EMAIL を入れない)。
 #   例: CHROME_PROFILE_DIR="a@example.com=Profile 12, b@example.com=Profile 9"
 # 環境変数 CHROME_USER_DATA があれば、それをChromeのユーザーデータのフォルダにする。
 #
@@ -43,7 +45,17 @@ TARGET="${CHROME_PROFILE_DIR:-$ENV_PROFILE_DIR}"
 # カンマで分け、前後の空白を落とす。macOS標準のbash 3.2 の set -u では空の配列の展開が
 # エラーになるので、件数は TARGET_COUNT で持ち、展開は件数が1以上のときだけ行う。
 # 「アカウント=プロファイル」の項目は、今のアカウントに当たれば CURRENT_PROFILE にする。
-CURRENT_ACCOUNT=$(printf '%s' "${CLAUDE_CODE_USER_EMAIL:-}" | tr '[:upper:]' '[:lower:]')
+CURRENT_ACCOUNT="${CLAUDE_CODE_USER_EMAIL:-}"
+# claude の起動は数秒かかるので、「アカウント=プロファイル」の項目があるときだけ聞く。
+case "$TARGET" in
+  *=*)
+    if [ -z "$CURRENT_ACCOUNT" ] && command -v claude >/dev/null 2>&1; then
+      CURRENT_ACCOUNT=$(claude auth status </dev/null 2>/dev/null \
+        | sed -n 's/^[[:space:]]*"email":[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
+    fi
+    ;;
+esac
+CURRENT_ACCOUNT=$(printf '%s' "$CURRENT_ACCOUNT" | tr '[:upper:]' '[:lower:]')
 CURRENT_PROFILE=""
 TARGETS=()
 TARGET_COUNT=0
@@ -180,7 +192,7 @@ if [ -n "$CURRENT_PROFILE" ]; then
 elif [ -n "$CURRENT_ACCOUNT" ]; then
   echo "今の Claude アカウント: $CURRENT_ACCOUNT (CHROME_PROFILE_DIR に対応が無いので、対象をすべて起動する)"
 else
-  echo "今の Claude アカウントが読めません(CLAUDE_CODE_USER_EMAIL が無い)。対象をすべて起動する"
+  echo "今の Claude アカウントが読めません(CLAUDE_CODE_USER_EMAIL も claude auth status の email も無い)。対象をすべて起動する"
 fi
 others=$((found_any - target_ext_count))
 if [ "$others" -gt 0 ]; then
