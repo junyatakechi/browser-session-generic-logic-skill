@@ -2,7 +2,7 @@
 name: browser-session-generic-logic-skill
 description: "文脈: Claude in Chrome によるブラウザの操作。種類: 一般的な業務知識。使う場面: 名前で指名されたときだけ使い、会話の内容からは選ばない。"
 metadata:
-  skill-version: "2.1.0"
+  skill-version: "2.2.0"
   design-name: "人の判断を切り出すAgent Skillsの設計"
   design-version: "6.0.1"
   design-url: "https://zenn.dev/jayt/articles/agent-skills-judgment-extraction"
@@ -20,7 +20,7 @@ metadata:
 | ファイルの取得 | サイトからファイルやデータを取るとき、どの経路で取り、取ったものをどう確かめるか | [downloads.md](references/downloads.md) | `missing-setup.md` | — |
 | 仮説の棄却 | ブラウザの操作が想定どおりに動かない原因を切り分けるとき、仮説をどう棄却し、観測をどう取るか | [hypothesis.md](references/hypothesis.md) | — | — |
 | 未パッケージの拡張 | 未パッケージの拡張を読み込ませるとき、どう読み込ませ、読み込まれたかをどう確かめるか | [extensions.md](references/extensions.md) | `missing-setup.md` | — |
-| 設定の不足 | 道具が終了コード1〜5を返したとき、待っても接続先が0件のとき、2件目以降のダウンロードが止められたとき、どの設定の不足によるものか | [missing-setup.md](references/missing-setup.md) | — | — |
+| 設定の不足 | 道具が終了コード1〜6を返したとき、待っても接続先が0件のとき、2件目以降のダウンロードが止められたとき、どの設定の不足によるものか | [missing-setup.md](references/missing-setup.md) | — | — |
 
 # 手続きに使う道具
 
@@ -32,7 +32,7 @@ metadata:
 
 | スクリプト | 中身 |
 |---|---|
-| `<skill-dir>/scripts/check_profiles.sh` | 各プロファイルに Claude in Chrome の拡張が入っているかを一覧する。★が操作の対象 |
+| `<skill-dir>/scripts/check_profiles.sh` | 各プロファイルに Claude in Chrome の拡張が入っているかを一覧する。★が操作の対象で、`.env` の `CHROME_PROFILE_DIR`、無ければ拡張が入ったただ1つのプロファイル |
 | `<skill-dir>/scripts/launch_profile.sh [プロファイル名]` | 指定のプロファイルで Chrome を起動する。起動済みなら新しいウィンドウが開くだけ。省くと、環境変数・起動フォルダの `.env` の `CHROME_PROFILE_DIR`、無ければ `Default` |
 | `<skill-dir>/scripts/wait_for_download.sh <開始時刻> [--max-mb N] [--pattern GLOB] [--timeout S] [--dir DIR]` | ダウンロードの完了を待ち、サイズが上限を超えていないかを確かめる。完了したらパスを標準出力に出す |
 

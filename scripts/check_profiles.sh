@@ -1,24 +1,39 @@
 #!/usr/bin/env bash
-# 各Chromeプロファイルに Claude 拡張が入っているかを一覧する。
+# 各Chromeプロファイルに Claude 拡張が入っているかを一覧し、操作の対象のプロファイルを示す。
 #
-# ブラウザ自動操作の接続先は「拡張が入っているプロファイル」で決まるため、
-# 想定外のプロファイルに拡張が入っていないかをここで確認する。
-# 出力の★が付いたプロファイルが自動操作の対象になりうる。
+# 拡張は Claude のアカウントごとに1つのプロファイルに入れ、それぞれの拡張に、
+# そのアカウントでサインインしておく。接続先に出るのは、セッションと同じアカウントで
+# サインインした拡張だけなので、アカウントが違えば、拡張が入ったプロファイルが
+# 2つ以上あっても接続先は揺れない。
+# 出力の★が操作の対象。CHROME_PROFILE_DIR があればそのプロファイル、無ければ
+# 拡張が入ったただ1つのプロファイル。
 #
 # 使い方:
 #   scripts/check_profiles.sh
 #
+# 対象のプロファイルは、環境変数 CHROME_PROFILE_DIR、起動フォルダ(プロジェクトのフォルダ直下)の
+# .env の CHROME_PROFILE_DIR の順に決まる(launch_profile.sh と同じ)。
 # 環境変数 CHROME_USER_DATA があれば、それをChromeのユーザーデータのフォルダにする。
 #
 # 終了コード:
-#   0 = 拡張が入ったプロファイルがちょうど1つ(正常)
+#   0 = ★のプロファイルに拡張が入っている(正常)
 #   1 = ChromeのUser Dataフォルダが見つからない
 #   2 = どのプロファイルにも入っていない(Pythonが無いときも、拡張の名前を読めずにこれになる)
-#   3 = 2つ以上に入っている(接続先が揺れる恐れ)
+#   3 = 2つ以上に入っていて、CHROME_PROFILE_DIR が無い(どれが対象か決められない)
+#   6 = CHROME_PROFILE_DIR のプロファイルに拡張が入っていない
 set -uo pipefail
 
 USER_DATA="${CHROME_USER_DATA:-$HOME/AppData/Local/Google/Chrome/User Data}"
 LOCAL_STATE="$USER_DATA/Local State"
+
+ENV_FILE="$PWD/.env"
+ENV_PROFILE_DIR=""
+if [ -f "$ENV_FILE" ]; then
+  # 値に空白が入る(例: Profile 1)ので source せず、キーの行から値だけを取る。最後の行を採る。
+  ENV_PROFILE_DIR=$(sed -n 's/^[[:space:]]*CHROME_PROFILE_DIR[[:space:]]*=[[:space:]]*//p' "$ENV_FILE" \
+    | tail -n 1 | tr -d '\r' | sed -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/")
+fi
+TARGET="${CHROME_PROFILE_DIR:-$ENV_PROFILE_DIR}"
 
 if [ ! -d "$USER_DATA" ]; then
   echo "Chrome の User Data ディレクトリが見つかりません: $USER_DATA" >&2
@@ -51,6 +66,8 @@ lookup_label() {
 }
 
 found_any=0
+only_ext=""
+target_has_ext=0
 for prof_path in "$USER_DATA"/*/; do
   prof=$(basename "$prof_path")
   case "$prof" in
@@ -78,11 +95,15 @@ except Exception: print('')
 
   label=$(lookup_label "$prof")
   [ -n "$label" ] || label="(不明)"
+  mark=" "
+  [ "$prof" = "$TARGET" ] && mark="★"
   if [ -n "$hits" ]; then
-    printf '★ %-12s %-46s Claude拡張:%s\n' "$prof" "$label" "$hits"
+    printf '%s %-12s %-46s Claude拡張:%s\n' "$mark" "$prof" "$label" "$hits"
     found_any=$((found_any + 1))
+    [ -n "$only_ext" ] || only_ext="$prof"
+    [ "$prof" = "$TARGET" ] && target_has_ext=1
   else
-    printf '  %-12s %-46s -\n' "$prof" "$label"
+    printf '%s %-12s %-46s -\n' "$mark" "$prof" "$label"
   fi
 done
 
@@ -90,9 +111,21 @@ echo
 if [ "$found_any" -eq 0 ]; then
   echo "警告: Claude拡張が入ったプロファイルがありません。自動操作はできません。" >&2
   exit 2
-elif [ "$found_any" -gt 1 ]; then
-  echo "警告: Claude拡張が $found_any 個のプロファイルに入っています。" >&2
-  echo "接続先が意図せず切り替わる恐れがあるため、1つに絞ることを推奨します。" >&2
-  exit 3
 fi
-echo "Claude拡張が入っているプロファイルは1つだけです。"
+if [ -z "$TARGET" ]; then
+  if [ "$found_any" -gt 1 ]; then
+    echo "警告: Claude拡張が $found_any 個のプロファイルに入っていて、CHROME_PROFILE_DIR がありません。" >&2
+    echo "このプロジェクトで使う Claude アカウントの拡張が入ったプロファイルを、.env の CHROME_PROFILE_DIR に書いてください。" >&2
+    exit 3
+  fi
+  echo "対象: $only_ext (Claude拡張が入っているプロファイルは1つだけです。CHROME_PROFILE_DIR はありません)"
+  exit 0
+fi
+if [ "$target_has_ext" -eq 0 ]; then
+  echo "警告: CHROME_PROFILE_DIR のプロファイル '$TARGET' に Claude拡張が入っていません。" >&2
+  exit 6
+fi
+echo "対象: $TARGET (CHROME_PROFILE_DIR)"
+if [ "$found_any" -gt 1 ]; then
+  echo "Claude拡張はほかに $((found_any - 1)) 個のプロファイルにも入っています。それぞれ別の Claude アカウントでサインインしていれば、接続先は揺れません。"
+fi
